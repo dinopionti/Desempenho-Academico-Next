@@ -1,0 +1,3093 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#282A2C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Dashboard Acadêmico — Administração Next | insted.</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #00C0B3;
+      --primary-dark: #00A89C;
+      --primary-light: #E6F9F7;
+      --dark: #282A2C;
+      --gray: #6B7280;
+      --gray-light: #F3F4F6;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --info: #3B82F6;
+      --card-shadow: 0 4px 20px rgba(40, 42, 44, 0.08);
+      --radius: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(135deg, #F0F4F8 0%, #E8F0F5 100%);
+      color: var(--dark);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .header {
+      background: var(--dark);
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 20px; }
+    .logo {
+      height: 48px; width: auto;
+      background: white; padding: 6px 14px; border-radius: 10px;
+    }
+    .header-title h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.3px; }
+    .header-title p { font-size: 0.8rem; color: var(--primary); font-weight: 500; margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; color: #A0A4A8; }
+    .badge {
+      background: var(--primary); color: var(--dark);
+      padding: 4px 12px; border-radius: 20px; font-weight: 600; font-size: 0.75rem;
+    }
+    .btn-fullscreen {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--primary); color: var(--dark);
+      border: none; padding: 9px 16px; border-radius: 10px;
+      font-weight: 600; font-size: 0.85rem; cursor: pointer; font-family: inherit;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-fullscreen:hover { background: #00D4C5; transform: translateY(-1px); }
+    .btn-fullscreen svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .container { max-width: 1440px; margin: 0 auto; padding: 24px; }
+
+    .filters {
+      background: white; border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 24px;
+      box-shadow: var(--card-shadow);
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+    .filter-group.wide { min-width: 260px; flex: 1; }
+    .filter-group label {
+      font-size: 0.75rem; font-weight: 600; color: var(--gray);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .filter-group select, .filter-group input {
+      padding: 10px 14px; border: 1.5px solid #E5E7EB; border-radius: 10px;
+      font-size: 0.9rem; font-family: inherit; background: white; color: var(--dark);
+      cursor: pointer; transition: border-color 0.2s; width: 100%;
+    }
+    .filter-group input { cursor: text; }
+    .filter-group select:focus, .filter-group input:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .btn-reset {
+      padding: 10px 20px; background: var(--gray-light); border: none;
+      border-radius: 10px; font-weight: 600; font-size: 0.85rem;
+      cursor: pointer; color: var(--dark); transition: all 0.2s; height: 42px;
+    }
+    .btn-reset:hover { background: #E5E7EB; }
+
+    /* Student highlight card */
+    .student-panel {
+      display: none;
+      background: linear-gradient(135deg, var(--dark) 0%, #1a1c1e 100%);
+      color: white;
+      border-radius: var(--radius);
+      padding: 22px 26px;
+      margin-bottom: 24px;
+      box-shadow: var(--card-shadow);
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .student-panel.visible { display: flex; }
+    .student-panel .avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--primary); color: var(--dark);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.3rem; flex-shrink: 0;
+    }
+    .student-panel .info h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+    .student-panel .info p { font-size: 0.85rem; color: #A0A4A8; }
+    .student-panel .stats {
+      display: flex; gap: 28px; margin-left: auto; flex-wrap: wrap;
+    }
+    .student-panel .stat { text-align: center; }
+    .student-panel .stat .val { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+    .student-panel .stat .lbl { font-size: 0.72rem; color: #A0A4A8; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: white; border-radius: var(--radius);
+      padding: 20px 22px; box-shadow: var(--card-shadow);
+      position: relative; overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(40, 42, 44, 0.12); }
+    .kpi-card::before {
+      content: ''; position: absolute; top: 0; left: 0;
+      width: 5px; height: 100%; background: var(--primary);
+    }
+    .kpi-card.warning::before { background: var(--warning); }
+    .kpi-card.danger::before { background: var(--danger); }
+    .kpi-card.success::before { background: var(--success); }
+    .kpi-card.info::before { background: var(--info); }
+    .kpi-label {
+      font-size: 0.78rem; font-weight: 600; color: var(--gray);
+      text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px;
+    }
+    .kpi-value { font-size: 2rem; font-weight: 700; color: var(--dark); line-height: 1.1; }
+    .kpi-sub { font-size: 0.8rem; color: var(--gray); margin-top: 6px; }
+
+    .charts-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 20px; margin-bottom: 24px;
+    }
+    .chart-card {
+      background: white; border-radius: var(--radius);
+      padding: 22px; box-shadow: var(--card-shadow);
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+    }
+    .chart-title { font-size: 1rem; font-weight: 600; color: var(--dark); }
+    .chart-container { position: relative; height: 280px; }
+    .chart-container.tall { height: 340px; }
+
+    .table-card {
+      background: white; border-radius: var(--radius);
+      padding: 22px; box-shadow: var(--card-shadow);
+      margin-bottom: 24px; overflow: hidden;
+    }
+    .table-wrapper { overflow-x: auto; max-height: 480px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead { position: sticky; top: 0; background: var(--dark); color: white; z-index: 10; }
+    th {
+      padding: 12px 14px; text-align: left; font-weight: 600;
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid #F0F0F0; white-space: nowrap; }
+    tbody tr:hover { background: var(--primary-light); }
+    .status-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 12px;
+      font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    }
+    .status-APROVADO { background: #D1FAE5; color: #065F46; }
+    .status-EM_EXAME { background: #FEF3C7; color: #92400E; }
+    .status-REPROVADO_NOTA, .status-REPROVADO_NOTA_FREQUENCIA { background: #FEE2E2; color: #991B1B; }
+    .status-CANCELADO { background: #E5E7EB; color: #4B5563; }
+    .status-FALTA_LANCAR_NOTA { background: #DBEAFE; color: #1E40AF; }
+    .status-TRANSFERIDA, .status-CANCELADA { background: #E5E7EB; color: #4B5563; }
+    .grade-high { color: #059669; font-weight: 700; }
+    .grade-mid { color: #D97706; font-weight: 600; }
+    .grade-low { color: #DC2626; font-weight: 700; }
+
+    .footer { text-align: center; padding: 24px; color: var(--gray); font-size: 0.8rem; }
+    .footer span { color: var(--primary); font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .header { flex-direction: column; gap: 12px; text-align: center; }
+      .header-left { flex-direction: column; }
+      .filters { flex-direction: column; }
+      .filter-group { width: 100%; }
+      .student-panel .stats { margin-left: 0; }
+    }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--dark); color: white;
+      padding: 12px 20px; border-radius: 12px; font-size: 0.85rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      opacity: 0; transition: all 0.35s ease; z-index: 9999; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-left">
+      <img src="data:image/png;base64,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" alt="insted. Centro Universitário" class="logo" />
+      <div class="header-title">
+        <h1>Desempenho Acadêmico Next</h1>
+        <p>Administração Next • Período 2026.2</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="btn-fullscreen" id="btnFullscreen" title="Entrar em tela cheia (F11)">
+        <svg id="iconEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+        <svg id="iconExit" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+        </svg>
+        <span id="fsLabel">Tela cheia</span>
+      </button>
+      <span class="badge">LIVE</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="filters">
+      <div class="filter-group wide">
+        <label>Acadêmico</label>
+        <input type="text" id="filterAlunoSearch" placeholder="Digite o nome do aluno..." list="alunoList" autocomplete="off" />
+        <datalist id="alunoList"></datalist>
+      </div>
+      <div class="filter-group">
+        <label>Ou selecione</label>
+        <select id="filterAluno">
+          <option value="all">Todos os alunos</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Turma</label>
+        <select id="filterTurma">
+          <option value="all">Todas as turmas</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Disciplina</label>
+        <select id="filterDisc">
+          <option value="all">Todas as disciplinas</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Status</label>
+        <select id="filterStatus">
+          <option value="all">Todos os status</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Matrícula</label>
+        <select id="filterMatricula">
+          <option value="all">Todas</option>
+          <option value="ATIVA">Ativa</option>
+          <option value="CANCELADA">Cancelada</option>
+          <option value="TRANSFERIDA">Transferida</option>
+        </select>
+      </div>
+      <button class="btn-reset" onclick="resetFilters()">Limpar filtros</button>
+    </div>
+
+    <!-- Painel do aluno selecionado -->
+    <div class="student-panel" id="studentPanel">
+      <div class="avatar" id="studentAvatar">A</div>
+      <div class="info">
+        <h2 id="studentName">—</h2>
+        <p id="studentMeta">—</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="val" id="stMedia">—</div>
+          <div class="lbl">Média Geral</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="stFreq">—</div>
+          <div class="lbl">Freq. Média</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="stAprov">—</div>
+          <div class="lbl">Aprovadas</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="stDisc">—</div>
+          <div class="lbl">Disciplinas</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header"><h3 class="chart-title">Distribuição de Status</h3></div>
+        <div class="chart-container"><canvas id="chartStatus"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3 class="chart-title" id="titleMediaDisc">Média de Notas por Disciplina</h3></div>
+        <div class="chart-container"><canvas id="chartMediaDisc"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3 class="chart-title" id="titleFreqDisc">Frequência Média por Disciplina</h3></div>
+        <div class="chart-container"><canvas id="chartFreqDisc"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3 class="chart-title">Comparativo de Turmas</h3></div>
+        <div class="chart-container"><canvas id="chartTurmas"></canvas></div>
+      </div>
+      <div class="chart-card full" id="cardAlunos">
+        <div class="chart-header"><h3 class="chart-title">Desempenho Individual (Média Geral por Aluno)</h3></div>
+        <div class="chart-container tall"><canvas id="chartAlunos"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="chart-header">
+        <h3 class="chart-title">Detalhamento por Aluno e Disciplina</h3>
+        <span id="tableCount" style="font-size:0.85rem;color:var(--gray)"></span>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Aluno</th>
+              <th>RA</th>
+              <th>Disciplina</th>
+              <th>Turma</th>
+              <th>Média</th>
+              <th>Freq.%</th>
+              <th>Faltas</th>
+              <th>Status</th>
+              <th>Professor</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>Dashboard criado por <span>Dino Pionti</span> • Administração Next • Dados do período letivo 2026.2</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Pressione <strong>Esc</strong> para sair da tela cheia</div>
+
+  <script>
+    const COLORS = {
+      primary: '#00C0B3',
+      primaryDark: '#00A89C',
+      dark: '#282A2C',
+      status: {
+        'APROVADO': '#10B981',
+        'EM_EXAME': '#F59E0B',
+        'REPROVADO_NOTA': '#EF4444',
+        'REPROVADO_NOTA_FREQUENCIA': '#DC2626',
+        'CANCELADO': '#9CA3AF',
+        'FALTA_LANCAR_NOTA': '#3B82F6'
+      }
+    };
+
+    let allData = [];
+    let charts = {};
+    let selectedAluno = 'all';
+
+    // Fullscreen
+    const btnFs = document.getElementById('btnFullscreen');
+    const iconEnter = document.getElementById('iconEnter');
+    const iconExit = document.getElementById('iconExit');
+    const fsLabel = document.getElementById('fsLabel');
+    const toast = document.getElementById('toast');
+
+    function isFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    }
+    function updateFsButton() {
+      if (isFullscreen()) {
+        iconEnter.style.display = 'none';
+        iconExit.style.display = 'block';
+        fsLabel.textContent = 'Sair da tela cheia';
+      } else {
+        iconEnter.style.display = 'block';
+        iconExit.style.display = 'none';
+        fsLabel.textContent = 'Tela cheia';
+      }
+    }
+    function showToast() {
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+    async function toggleFullscreen() {
+      try {
+        if (!isFullscreen()) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+          else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+          showToast();
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+          else if (document.msExitFullscreen) await document.msExitFullscreen();
+        }
+      } catch (e) {
+        alert('Seu navegador bloqueou a tela cheia. Use a tecla F11.');
+      }
+      updateFsButton();
+    }
+    btnFs.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', updateFsButton);
+    document.addEventListener('webkitfullscreenchange', updateFsButton);
+
+    function loadData() {
+      allData = [
+  {
+    "ra": "2026109079",
+    "aluno": "GABRIEL KAICHI TOMIOKA",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 90.0,
+    "media": 10.0,
+    "faltas": 6,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2003-08-14"
+  },
+  {
+    "ra": "2026109270",
+    "aluno": "GEOVANE FERREIRA CAMINHA",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": null,
+    "media": null,
+    "faltas": null,
+    "matricula": "CANCELADA",
+    "status": "CANCELADO",
+    "status_curso": "CANCELADO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2006-11-06"
+  },
+  {
+    "ra": "2026109329",
+    "aluno": "GUILHERME SMOZINSKI LOURENÇO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 93.33,
+    "media": 10.0,
+    "faltas": 4,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2004-07-29"
+  },
+  {
+    "ra": "2026108915",
+    "aluno": "LEONARDO MAXIMILIANO GOMES",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 80.0,
+    "media": 8.5,
+    "faltas": 12,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-12-19"
+  },
+  {
+    "ra": "2026108916",
+    "aluno": "LUIGI GUERREIRO SBARAINI",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 100.0,
+    "media": 10.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-09-01"
+  },
+  {
+    "ra": "2026108913",
+    "aluno": "MATHEUS CORRÊA STUHRK GORSKI",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 8.5,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-07-30"
+  },
+  {
+    "ra": "2026109244",
+    "aluno": "MATHEUS PEREIRA DE ALENCAR",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 9.5,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-07-16"
+  },
+  {
+    "ra": "2026109029",
+    "aluno": "PEDRO HENRIQUE DA SILVA ARAUJO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 80.0,
+    "media": 9.0,
+    "faltas": 12,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-06-30"
+  },
+  {
+    "ra": "2026109330",
+    "aluno": "RAPHAEL VAZ CASTELO BRANCO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 85.0,
+    "media": 9.0,
+    "faltas": 9,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-02-11"
+  },
+  {
+    "ra": "2026109337",
+    "aluno": "TIAGO OLIVEIRA NICOLATTI",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 9.0,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-04-24"
+  },
+  {
+    "ra": "2026108926",
+    "aluno": "WALTER FERREIRA NETO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 10.0,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "1997-10-18"
+  },
+  {
+    "ra": "2026109019",
+    "aluno": "ANA CLARA PAGNONCELLI BACHEGA",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 85.0,
+    "media": 9.5,
+    "faltas": 9,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-08-22"
+  },
+  {
+    "ra": "2026108973",
+    "aluno": "BRUNA ALVES DO AMARAL",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 85.0,
+    "media": 10.0,
+    "faltas": 9,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-03-02"
+  },
+  {
+    "ra": "2026109313",
+    "aluno": "NICOLAS BARCELOS CLEMER",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 85.0,
+    "media": 7.5,
+    "faltas": 9,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-03-09"
+  },
+  {
+    "ra": "2026109037",
+    "aluno": "PEDRO CARLOTTO SANTIN",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 60.0,
+    "media": 0.0,
+    "faltas": 24,
+    "matricula": "ATIVA",
+    "status": "REPROVADO_NOTA_FREQUENCIA",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-01-17"
+  },
+  {
+    "ra": "2026109300",
+    "aluno": "PEDRO HENRIQUE BENITES FIGUEIREDO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 96.67,
+    "media": 9.5,
+    "faltas": 2,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2000-05-19"
+  },
+  {
+    "ra": "2026109016",
+    "aluno": "EMILY SANTOS VIANA",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 8.0,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-06-13"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": null,
+    "media": null,
+    "faltas": null,
+    "matricula": "TRANSFERIDA",
+    "status": "CANCELADO",
+    "status_curso": "TRANSFERENCIA_INTERNA",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026109245",
+    "aluno": "ANGELO ROBERTO LEITE DA SILVA ANGELO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 88.33,
+    "media": 9.0,
+    "faltas": 7,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2003-04-15"
+  },
+  {
+    "ra": "2026109079",
+    "aluno": "GABRIEL KAICHI TOMIOKA",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2003-08-14"
+  },
+  {
+    "ra": "2026109270",
+    "aluno": "GEOVANE FERREIRA CAMINHA",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": null,
+    "media": null,
+    "faltas": null,
+    "matricula": "CANCELADA",
+    "status": "CANCELADO",
+    "status_curso": "CANCELADO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2006-11-06"
+  },
+  {
+    "ra": "2026109329",
+    "aluno": "GUILHERME SMOZINSKI LOURENÇO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2004-07-29"
+  },
+  {
+    "ra": "2026108915",
+    "aluno": "LEONARDO MAXIMILIANO GOMES",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 7.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-12-19"
+  },
+  {
+    "ra": "2026108916",
+    "aluno": "LUIGI GUERREIRO SBARAINI",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-09-01"
+  },
+  {
+    "ra": "2026108913",
+    "aluno": "MATHEUS CORRÊA STUHRK GORSKI",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 4.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "EM_EXAME",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-07-30"
+  },
+  {
+    "ra": "2026109244",
+    "aluno": "MATHEUS PEREIRA DE ALENCAR",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 6.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "EM_EXAME",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-07-16"
+  },
+  {
+    "ra": "2026109029",
+    "aluno": "PEDRO HENRIQUE DA SILVA ARAUJO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 7.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-06-30"
+  },
+  {
+    "ra": "2026109330",
+    "aluno": "RAPHAEL VAZ CASTELO BRANCO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-02-11"
+  },
+  {
+    "ra": "2026109337",
+    "aluno": "TIAGO OLIVEIRA NICOLATTI",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-04-24"
+  },
+  {
+    "ra": "2026108926",
+    "aluno": "WALTER FERREIRA NETO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "1997-10-18"
+  },
+  {
+    "ra": "2026109019",
+    "aluno": "ANA CLARA PAGNONCELLI BACHEGA",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-08-22"
+  },
+  {
+    "ra": "2026108973",
+    "aluno": "BRUNA ALVES DO AMARAL",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-03-02"
+  },
+  {
+    "ra": "2026109313",
+    "aluno": "NICOLAS BARCELOS CLEMER",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-03-09"
+  },
+  {
+    "ra": "2026109037",
+    "aluno": "PEDRO CARLOTTO SANTIN",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 1.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "REPROVADO_NOTA",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-01-17"
+  },
+  {
+    "ra": "2026109300",
+    "aluno": "PEDRO HENRIQUE BENITES FIGUEIREDO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2000-05-19"
+  },
+  {
+    "ra": "2026109016",
+    "aluno": "EMILY SANTOS VIANA",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-06-13"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": null,
+    "media": null,
+    "faltas": null,
+    "matricula": "TRANSFERIDA",
+    "status": "CANCELADO",
+    "status_curso": "TRANSFERENCIA_INTERNA",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026109245",
+    "aluno": "ANGELO ROBERTO LEITE DA SILVA ANGELO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2003-04-15"
+  },
+  {
+    "ra": "2026109079",
+    "aluno": "GABRIEL KAICHI TOMIOKA",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2003-08-14"
+  },
+  {
+    "ra": "2026109270",
+    "aluno": "GEOVANE FERREIRA CAMINHA",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": null,
+    "media": null,
+    "faltas": null,
+    "matricula": "CANCELADA",
+    "status": "CANCELADO",
+    "status_curso": "CANCELADO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2006-11-06"
+  },
+  {
+    "ra": "2026109329",
+    "aluno": "GUILHERME SMOZINSKI LOURENÇO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2004-07-29"
+  },
+  {
+    "ra": "2026108915",
+    "aluno": "LEONARDO MAXIMILIANO GOMES",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-12-19"
+  },
+  {
+    "ra": "2026108916",
+    "aluno": "LUIGI GUERREIRO SBARAINI",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-09-01"
+  },
+  {
+    "ra": "2026108913",
+    "aluno": "MATHEUS CORRÊA STUHRK GORSKI",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-07-30"
+  },
+  {
+    "ra": "2026109244",
+    "aluno": "MATHEUS PEREIRA DE ALENCAR",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-07-16"
+  },
+  {
+    "ra": "2026109029",
+    "aluno": "PEDRO HENRIQUE DA SILVA ARAUJO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-06-30"
+  },
+  {
+    "ra": "2026109330",
+    "aluno": "RAPHAEL VAZ CASTELO BRANCO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-02-11"
+  },
+  {
+    "ra": "2026109337",
+    "aluno": "TIAGO OLIVEIRA NICOLATTI",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-04-24"
+  },
+  {
+    "ra": "2026108926",
+    "aluno": "WALTER FERREIRA NETO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "1997-10-18"
+  },
+  {
+    "ra": "2026109019",
+    "aluno": "ANA CLARA PAGNONCELLI BACHEGA",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-08-22"
+  },
+  {
+    "ra": "2026108973",
+    "aluno": "BRUNA ALVES DO AMARAL",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-03-02"
+  },
+  {
+    "ra": "2026109313",
+    "aluno": "NICOLAS BARCELOS CLEMER",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-03-09"
+  },
+  {
+    "ra": "2026109037",
+    "aluno": "PEDRO CARLOTTO SANTIN",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 0.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "REPROVADO_NOTA",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-01-17"
+  },
+  {
+    "ra": "2026109300",
+    "aluno": "PEDRO HENRIQUE BENITES FIGUEIREDO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2000-05-19"
+  },
+  {
+    "ra": "2026109016",
+    "aluno": "EMILY SANTOS VIANA",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-06-13"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": null,
+    "media": null,
+    "faltas": null,
+    "matricula": "TRANSFERIDA",
+    "status": "CANCELADO",
+    "status_curso": "TRANSFERENCIA_INTERNA",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026109245",
+    "aluno": "ANGELO ROBERTO LEITE DA SILVA ANGELO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2003-04-15"
+  },
+  {
+    "ra": "2026109079",
+    "aluno": "GABRIEL KAICHI TOMIOKA",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 92.98,
+    "media": 8.5,
+    "faltas": 4,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2003-08-14"
+  },
+  {
+    "ra": "2026109270",
+    "aluno": "GEOVANE FERREIRA CAMINHA",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": null,
+    "media": null,
+    "faltas": 0,
+    "matricula": "CANCELADA",
+    "status": "CANCELADO",
+    "status_curso": "CANCELADO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2006-11-06"
+  },
+  {
+    "ra": "2026109329",
+    "aluno": "GUILHERME SMOZINSKI LOURENÇO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 92.98,
+    "media": 8.5,
+    "faltas": 4,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2004-07-29"
+  },
+  {
+    "ra": "2026108915",
+    "aluno": "LEONARDO MAXIMILIANO GOMES",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 82.46,
+    "media": 8.0,
+    "faltas": 10,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-12-19"
+  },
+  {
+    "ra": "2026108916",
+    "aluno": "LUIGI GUERREIRO SBARAINI",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 94.74,
+    "media": 9.0,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-09-01"
+  },
+  {
+    "ra": "2026108913",
+    "aluno": "MATHEUS CORRÊA STUHRK GORSKI",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 94.74,
+    "media": 9.5,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-07-30"
+  },
+  {
+    "ra": "2026109244",
+    "aluno": "MATHEUS PEREIRA DE ALENCAR",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 98.25,
+    "media": 8.5,
+    "faltas": 1,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-07-16"
+  },
+  {
+    "ra": "2026109029",
+    "aluno": "PEDRO HENRIQUE DA SILVA ARAUJO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 87.72,
+    "media": 9.5,
+    "faltas": 7,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-06-30"
+  },
+  {
+    "ra": "2026109330",
+    "aluno": "RAPHAEL VAZ CASTELO BRANCO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 84.21,
+    "media": 8.5,
+    "faltas": 9,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-02-11"
+  },
+  {
+    "ra": "2026109337",
+    "aluno": "TIAGO OLIVEIRA NICOLATTI",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 94.74,
+    "media": 9.5,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-04-24"
+  },
+  {
+    "ra": "2026108926",
+    "aluno": "WALTER FERREIRA NETO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 82.46,
+    "media": 9.5,
+    "faltas": 10,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "1997-10-18"
+  },
+  {
+    "ra": "2026109019",
+    "aluno": "ANA CLARA PAGNONCELLI BACHEGA",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 87.72,
+    "media": 9.5,
+    "faltas": 7,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-08-22"
+  },
+  {
+    "ra": "2026108973",
+    "aluno": "BRUNA ALVES DO AMARAL",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 92.98,
+    "media": 9.5,
+    "faltas": 4,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-03-02"
+  },
+  {
+    "ra": "2026109313",
+    "aluno": "NICOLAS BARCELOS CLEMER",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 84.21,
+    "media": 8.5,
+    "faltas": 9,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-03-09"
+  },
+  {
+    "ra": "2026109037",
+    "aluno": "PEDRO CARLOTTO SANTIN",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 56.14,
+    "media": 1.5,
+    "faltas": 25,
+    "matricula": "ATIVA",
+    "status": "REPROVADO_NOTA_FREQUENCIA",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-01-17"
+  },
+  {
+    "ra": "2026109300",
+    "aluno": "PEDRO HENRIQUE BENITES FIGUEIREDO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 92.98,
+    "media": 8.5,
+    "faltas": 4,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2000-05-19"
+  },
+  {
+    "ra": "2026109016",
+    "aluno": "EMILY SANTOS VIANA",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 87.72,
+    "media": 9.0,
+    "faltas": 7,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-06-13"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": null,
+    "media": null,
+    "faltas": 0,
+    "matricula": "TRANSFERIDA",
+    "status": "CANCELADO",
+    "status_curso": "TRANSFERENCIA_INTERNA",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026109245",
+    "aluno": "ANGELO ROBERTO LEITE DA SILVA ANGELO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 87.72,
+    "media": 9.5,
+    "faltas": 7,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2003-04-15"
+  },
+  {
+    "ra": "2026109079",
+    "aluno": "GABRIEL KAICHI TOMIOKA",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2003-08-14"
+  },
+  {
+    "ra": "2026109270",
+    "aluno": "GEOVANE FERREIRA CAMINHA",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": null,
+    "media": null,
+    "faltas": null,
+    "matricula": "CANCELADA",
+    "status": "CANCELADO",
+    "status_curso": "CANCELADO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2006-11-06"
+  },
+  {
+    "ra": "2026109329",
+    "aluno": "GUILHERME SMOZINSKI LOURENÇO",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 7.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2004-07-29"
+  },
+  {
+    "ra": "2026108915",
+    "aluno": "LEONARDO MAXIMILIANO GOMES",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-12-19"
+  },
+  {
+    "ra": "2026108916",
+    "aluno": "LUIGI GUERREIRO SBARAINI",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-09-01"
+  },
+  {
+    "ra": "2026108913",
+    "aluno": "MATHEUS CORRÊA STUHRK GORSKI",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 10.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-07-30"
+  },
+  {
+    "ra": "2026109244",
+    "aluno": "MATHEUS PEREIRA DE ALENCAR",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-07-16"
+  },
+  {
+    "ra": "2026109029",
+    "aluno": "PEDRO HENRIQUE DA SILVA ARAUJO",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-06-30"
+  },
+  {
+    "ra": "2026109330",
+    "aluno": "RAPHAEL VAZ CASTELO BRANCO",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 7.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-02-11"
+  },
+  {
+    "ra": "2026109337",
+    "aluno": "TIAGO OLIVEIRA NICOLATTI",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-04-24"
+  },
+  {
+    "ra": "2026108926",
+    "aluno": "WALTER FERREIRA NETO",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "1997-10-18"
+  },
+  {
+    "ra": "2026109019",
+    "aluno": "ANA CLARA PAGNONCELLI BACHEGA",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-08-22"
+  },
+  {
+    "ra": "2026108973",
+    "aluno": "BRUNA ALVES DO AMARAL",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 10.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-03-02"
+  },
+  {
+    "ra": "2026109313",
+    "aluno": "NICOLAS BARCELOS CLEMER",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 7.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-03-09"
+  },
+  {
+    "ra": "2026109037",
+    "aluno": "PEDRO CARLOTTO SANTIN",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 0.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "FALTA_LANCAR_NOTA",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-01-17"
+  },
+  {
+    "ra": "2026109300",
+    "aluno": "PEDRO HENRIQUE BENITES FIGUEIREDO",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 7.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2000-05-19"
+  },
+  {
+    "ra": "2026109016",
+    "aluno": "EMILY SANTOS VIANA",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-06-13"
+  },
+  {
+    "ra": "2026109245",
+    "aluno": "ANGELO ROBERTO LEITE DA SILVA ANGELO",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 10.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.1",
+    "turma_full": "Administração Next - AM.2026.1 - M2",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2003-04-15"
+  },
+  {
+    "ra": "2026200956",
+    "aluno": "GUILHERME BATISTELLA FERREIRA",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 100.0,
+    "media": 10.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-01-19"
+  },
+  {
+    "ra": "2026201070",
+    "aluno": "LETICIA REZENDE DINIZ NUNES",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 10.0,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2003-05-25"
+  },
+  {
+    "ra": "2025107116",
+    "aluno": "VANESSA OKOGUSIKU VILANOVA",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 10.0,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-01-07"
+  },
+  {
+    "ra": "2026201071",
+    "aluno": "BRUNO FURTADO SELLMANN",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 95.0,
+    "media": 9.0,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-01-20"
+  },
+  {
+    "ra": "2026201072",
+    "aluno": "ANA JULIA SABONGI RAZUK",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2005-09-13"
+  },
+  {
+    "ra": "2026201194",
+    "aluno": "PEDRO FRAGA ONOFRE",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 90.0,
+    "media": 8.5,
+    "faltas": 6,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-02-12"
+  },
+  {
+    "ra": "2026201222",
+    "aluno": "JOÃO GABRIEL LEAL NAGIB",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 90.0,
+    "media": 8.0,
+    "faltas": 6,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2007-05-04"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026201371",
+    "aluno": "FLÁVIA MARIA GUIMARÃES DA CUNHA",
+    "disciplina": "Gestão Financeira",
+    "disciplina_full": "Gestão Financeira Inteligente",
+    "freq": 85.0,
+    "media": 6.0,
+    "faltas": 9,
+    "matricula": "ATIVA",
+    "status": "EM_EXAME",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PATRICIA BUENO",
+    "dt_nasc": "2008-07-23"
+  },
+  {
+    "ra": "2026200956",
+    "aluno": "GUILHERME BATISTELLA FERREIRA",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-01-19"
+  },
+  {
+    "ra": "2026201070",
+    "aluno": "LETICIA REZENDE DINIZ NUNES",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2003-05-25"
+  },
+  {
+    "ra": "2025107116",
+    "aluno": "VANESSA OKOGUSIKU VILANOVA",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 7.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-01-07"
+  },
+  {
+    "ra": "2026201071",
+    "aluno": "BRUNO FURTADO SELLMANN",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 8.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-01-20"
+  },
+  {
+    "ra": "2026201072",
+    "aluno": "ANA JULIA SABONGI RAZUK",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 6.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "EM_EXAME",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2005-09-13"
+  },
+  {
+    "ra": "2026201194",
+    "aluno": "PEDRO FRAGA ONOFRE",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 7.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-02-12"
+  },
+  {
+    "ra": "2026201222",
+    "aluno": "JOÃO GABRIEL LEAL NAGIB",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 7.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2007-05-04"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 7.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026201371",
+    "aluno": "FLÁVIA MARIA GUIMARÃES DA CUNHA",
+    "disciplina": "Marketing",
+    "disciplina_full": "Marketing e Experiência do Cliente",
+    "freq": 100.0,
+    "media": 4.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "EM_EXAME",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "THIAGO MULLER",
+    "dt_nasc": "2008-07-23"
+  },
+  {
+    "ra": "2026200956",
+    "aluno": "GUILHERME BATISTELLA FERREIRA",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-01-19"
+  },
+  {
+    "ra": "2026201070",
+    "aluno": "LETICIA REZENDE DINIZ NUNES",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2003-05-25"
+  },
+  {
+    "ra": "2025107116",
+    "aluno": "VANESSA OKOGUSIKU VILANOVA",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-01-07"
+  },
+  {
+    "ra": "2026201071",
+    "aluno": "BRUNO FURTADO SELLMANN",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-01-20"
+  },
+  {
+    "ra": "2026201072",
+    "aluno": "ANA JULIA SABONGI RAZUK",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2005-09-13"
+  },
+  {
+    "ra": "2026201194",
+    "aluno": "PEDRO FRAGA ONOFRE",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-02-12"
+  },
+  {
+    "ra": "2026201222",
+    "aluno": "JOÃO GABRIEL LEAL NAGIB",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2007-05-04"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026201371",
+    "aluno": "FLÁVIA MARIA GUIMARÃES DA CUNHA",
+    "disciplina": "Projeto Integrador",
+    "disciplina_full": "Projeto Integrador e Vivência Prática II - Business Analytics para Empresas Regionais",
+    "freq": 100.0,
+    "media": 9.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "PAULA BARRETO FLUD",
+    "dt_nasc": "2008-07-23"
+  },
+  {
+    "ra": "2026200956",
+    "aluno": "GUILHERME BATISTELLA FERREIRA",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 95.0,
+    "media": 9.5,
+    "faltas": 3,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-01-19"
+  },
+  {
+    "ra": "2026201070",
+    "aluno": "LETICIA REZENDE DINIZ NUNES",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 90.0,
+    "media": 9.5,
+    "faltas": 6,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2003-05-25"
+  },
+  {
+    "ra": "2025107116",
+    "aluno": "VANESSA OKOGUSIKU VILANOVA",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 98.33,
+    "media": 9.5,
+    "faltas": 1,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-01-07"
+  },
+  {
+    "ra": "2026201071",
+    "aluno": "BRUNO FURTADO SELLMANN",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 90.0,
+    "media": 9.5,
+    "faltas": 6,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-01-20"
+  },
+  {
+    "ra": "2026201072",
+    "aluno": "ANA JULIA SABONGI RAZUK",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2005-09-13"
+  },
+  {
+    "ra": "2026201194",
+    "aluno": "PEDRO FRAGA ONOFRE",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 83.33,
+    "media": 8.0,
+    "faltas": 10,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-02-12"
+  },
+  {
+    "ra": "2026201222",
+    "aluno": "JOÃO GABRIEL LEAL NAGIB",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 83.33,
+    "media": 9.5,
+    "faltas": 10,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2007-05-04"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 90.0,
+    "media": 9.5,
+    "faltas": 6,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026201371",
+    "aluno": "FLÁVIA MARIA GUIMARÃES DA CUNHA",
+    "disciplina": "Sistemas Digitais",
+    "disciplina_full": "Sistemas Digitais e Transformação Organizacional",
+    "freq": 90.0,
+    "media": 9.0,
+    "faltas": 6,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "KALLIL ROGERIO RIQUERME DE SOUZA ",
+    "dt_nasc": "2008-07-23"
+  },
+  {
+    "ra": "2026200956",
+    "aluno": "GUILHERME BATISTELLA FERREIRA",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-01-19"
+  },
+  {
+    "ra": "2026201070",
+    "aluno": "LETICIA REZENDE DINIZ NUNES",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2003-05-25"
+  },
+  {
+    "ra": "2025107116",
+    "aluno": "VANESSA OKOGUSIKU VILANOVA",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-01-07"
+  },
+  {
+    "ra": "2026201071",
+    "aluno": "BRUNO FURTADO SELLMANN",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-01-20"
+  },
+  {
+    "ra": "2026201072",
+    "aluno": "ANA JULIA SABONGI RAZUK",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 9.5,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2005-09-13"
+  },
+  {
+    "ra": "2026201194",
+    "aluno": "PEDRO FRAGA ONOFRE",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 7.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-02-12"
+  },
+  {
+    "ra": "2026201222",
+    "aluno": "JOÃO GABRIEL LEAL NAGIB",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2007-05-04"
+  },
+  {
+    "ra": "2026200947",
+    "aluno": "GASTÃO MERLOTTI FRANDOLOSO",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 4.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "EM_EXAME",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-02-23"
+  },
+  {
+    "ra": "2026201371",
+    "aluno": "FLÁVIA MARIA GUIMARÃES DA CUNHA",
+    "disciplina": "Fund. Programação",
+    "disciplina_full": "Fundamentos de Programação e Análise de Dados",
+    "freq": 100.0,
+    "media": 8.0,
+    "faltas": 0,
+    "matricula": "ATIVA",
+    "status": "APROVADO",
+    "status_curso": "ATIVO",
+    "turma": "AM.2026.2",
+    "turma_full": "Administração Next - AM.2026.2 - M1",
+    "professor": "JEFERSON PISTORI",
+    "dt_nasc": "2008-07-23"
+  }
+];
+      populateFilters();
+      updateDashboard();
+    }
+
+    function populateFilters() {
+      // Unique students (sorted by name)
+      const alunosMap = {};
+      allData.forEach(d => {
+        if (d.aluno && !alunosMap[d.ra]) {
+          alunosMap[d.ra] = d.aluno;
+        }
+      });
+      const alunos = Object.entries(alunosMap).sort((a,b) => a[1].localeCompare(b[1], 'pt-BR'));
+
+      const selA = document.getElementById('filterAluno');
+      const listA = document.getElementById('alunoList');
+      alunos.forEach(([ra, nome]) => {
+        const o = document.createElement('option');
+        o.value = ra;
+        o.textContent = nome;
+        selA.appendChild(o);
+
+        const d = document.createElement('option');
+        d.value = nome;
+        listA.appendChild(d);
+      });
+
+      const turmas = [...new Set(allData.map(d => d.turma))].filter(Boolean).sort();
+      const discs = [...new Set(allData.map(d => d.disciplina))].filter(Boolean).sort();
+      const statuses = [...new Set(allData.map(d => d.status))].filter(Boolean).sort();
+
+      const selT = document.getElementById('filterTurma');
+      turmas.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; selT.appendChild(o); });
+
+      const selD = document.getElementById('filterDisc');
+      discs.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; selD.appendChild(o); });
+
+      const selS = document.getElementById('filterStatus');
+      statuses.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s.replace(/_/g, ' '); selS.appendChild(o); });
+
+      // Events
+      document.getElementById('filterAluno').addEventListener('change', function() {
+        selectedAluno = this.value;
+        // Sync search box
+        if (this.value === 'all') {
+          document.getElementById('filterAlunoSearch').value = '';
+        } else {
+          const opt = this.options[this.selectedIndex];
+          document.getElementById('filterAlunoSearch').value = opt.textContent;
+        }
+        updateDashboard();
+      });
+
+      document.getElementById('filterAlunoSearch').addEventListener('input', function() {
+        const q = this.value.trim().toLowerCase();
+        if (!q) {
+          selectedAluno = 'all';
+          document.getElementById('filterAluno').value = 'all';
+          updateDashboard();
+          return;
+        }
+        // Find matching student by name
+        const match = alunos.find(([ra, nome]) => nome.toLowerCase().includes(q) || nome.toLowerCase() === q);
+        if (match && (match[1].toLowerCase() === q || alunos.filter(([r,n]) => n.toLowerCase().includes(q)).length === 1)) {
+          selectedAluno = match[0];
+          document.getElementById('filterAluno').value = match[0];
+        } else {
+          // Partial filter by name text
+          selectedAluno = '__search__:' + q;
+          document.getElementById('filterAluno').value = 'all';
+        }
+        updateDashboard();
+      });
+
+      document.getElementById('filterAlunoSearch').addEventListener('change', function() {
+        // When user picks from datalist
+        const q = this.value.trim().toLowerCase();
+        const match = alunos.find(([ra, nome]) => nome.toLowerCase() === q);
+        if (match) {
+          selectedAluno = match[0];
+          document.getElementById('filterAluno').value = match[0];
+          updateDashboard();
+        }
+      });
+
+      ['filterTurma','filterDisc','filterStatus','filterMatricula'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateDashboard);
+      });
+    }
+
+    function getFiltered() {
+      const turma = document.getElementById('filterTurma').value;
+      const disc = document.getElementById('filterDisc').value;
+      const status = document.getElementById('filterStatus').value;
+      const matricula = document.getElementById('filterMatricula').value;
+
+      return allData.filter(d => {
+        // Student filter
+        if (selectedAluno !== 'all') {
+          if (selectedAluno.startsWith('__search__:')) {
+            const q = selectedAluno.slice(11);
+            if (!(d.aluno || '').toLowerCase().includes(q)) return false;
+          } else {
+            if (d.ra !== selectedAluno) return false;
+          }
+        }
+        if (turma !== 'all' && d.turma !== turma) return false;
+        if (disc !== 'all' && d.disciplina !== disc) return false;
+        if (status !== 'all' && d.status !== status) return false;
+        if (matricula !== 'all' && d.matricula !== matricula) return false;
+        return true;
+      });
+    }
+
+    function resetFilters() {
+      selectedAluno = 'all';
+      document.getElementById('filterAluno').value = 'all';
+      document.getElementById('filterAlunoSearch').value = '';
+      document.getElementById('filterTurma').value = 'all';
+      document.getElementById('filterDisc').value = 'all';
+      document.getElementById('filterStatus').value = 'all';
+      document.getElementById('filterMatricula').value = 'all';
+      updateDashboard();
+    }
+
+    function updateStudentPanel(data) {
+      const panel = document.getElementById('studentPanel');
+      const isSingle = selectedAluno !== 'all' && !selectedAluno.startsWith('__search__:');
+
+      if (!isSingle) {
+        panel.classList.remove('visible');
+        document.getElementById('cardAlunos').style.display = '';
+        document.getElementById('titleMediaDisc').textContent = 'Média de Notas por Disciplina';
+        document.getElementById('titleFreqDisc').textContent = 'Frequência Média por Disciplina';
+        return;
+      }
+
+      panel.classList.add('visible');
+      document.getElementById('cardAlunos').style.display = 'none';
+      document.getElementById('titleMediaDisc').textContent = 'Notas por Disciplina';
+      document.getElementById('titleFreqDisc').textContent = 'Frequência por Disciplina';
+
+      const active = data.filter(d => d.matricula === 'ATIVA');
+      const withGrade = active.filter(d => d.media !== null);
+      const avgMedia = withGrade.length ? (withGrade.reduce((s,d) => s + d.media, 0) / withGrade.length) : null;
+      const withFreq = active.filter(d => d.freq !== null);
+      const avgFreq = withFreq.length ? (withFreq.reduce((s,d) => s + d.freq, 0) / withFreq.length) : null;
+      const aprovados = active.filter(d => d.status === 'APROVADO').length;
+
+      const nome = data[0] ? data[0].aluno : '—';
+      const ra = data[0] ? data[0].ra : '—';
+      const turma = data[0] ? data[0].turma : '—';
+      const initials = nome.split(' ').filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase();
+
+      document.getElementById('studentAvatar').textContent = initials || 'A';
+      document.getElementById('studentName').textContent = nome;
+      document.getElementById('studentMeta').textContent = `RA ${ra} • Turma ${turma}`;
+      document.getElementById('stMedia').textContent = avgMedia !== null ? avgMedia.toFixed(1) : '—';
+      document.getElementById('stFreq').textContent = avgFreq !== null ? avgFreq.toFixed(0) + '%' : '—';
+      document.getElementById('stAprov').textContent = aprovados;
+      document.getElementById('stDisc').textContent = active.length;
+    }
+
+    function updateDashboard() {
+      const data = getFiltered();
+      updateStudentPanel(data);
+      updateKPIs(data);
+      updateCharts(data);
+      updateTable(data);
+    }
+
+    function updateKPIs(data) {
+      const active = data.filter(d => d.matricula === 'ATIVA');
+      const withGrade = active.filter(d => d.media !== null);
+      const avgMedia = withGrade.length ? (withGrade.reduce((s,d) => s + d.media, 0) / withGrade.length) : 0;
+      const withFreq = active.filter(d => d.freq !== null);
+      const avgFreq = withFreq.length ? (withFreq.reduce((s,d) => s + d.freq, 0) / withFreq.length) : 0;
+      const aprovados = active.filter(d => d.status === 'APROVADO').length;
+      const emExame = active.filter(d => d.status === 'EM_EXAME').length;
+      const reprovados = active.filter(d => d.status && d.status.startsWith('REPROVADO')).length;
+      const uniqueStudents = new Set(active.map(d => d.ra)).size;
+      const taxaAprov = active.length ? ((aprovados / active.length) * 100) : 0;
+
+      const isSingle = selectedAluno !== 'all' && !selectedAluno.startsWith('__search__:');
+
+      const kpis = isSingle ? [
+        { label: 'Disciplinas', value: active.length, sub: 'matrículas ativas', cls: '' },
+        { label: 'Média Geral', value: avgMedia.toFixed(1), sub: 'do aluno', cls: '' },
+        { label: 'Frequência Média', value: avgFreq.toFixed(1) + '%', sub: 'presença', cls: 'info' },
+        { label: 'Aprovadas', value: aprovados, sub: `${taxaAprov.toFixed(0)}% de aprovação`, cls: 'success' },
+        { label: 'Em Exame', value: emExame, sub: 'aguardando recuperação', cls: 'warning' },
+        { label: 'Reprovadas', value: reprovados, sub: 'nota ou frequência', cls: 'danger' },
+      ] : [
+        { label: 'Alunos Ativos', value: uniqueStudents, sub: `${active.length} matrículas ativas`, cls: '' },
+        { label: 'Média Geral', value: avgMedia.toFixed(1), sub: 'entre matrículas ativas', cls: '' },
+        { label: 'Frequência Média', value: avgFreq.toFixed(1) + '%', sub: 'presença nas disciplinas', cls: 'info' },
+        { label: 'Aprovados', value: aprovados, sub: `${taxaAprov.toFixed(0)}% de taxa de aprovação`, cls: 'success' },
+        { label: 'Em Exame', value: emExame, sub: 'aguardando recuperação', cls: 'warning' },
+        { label: 'Reprovados', value: reprovados, sub: 'nota ou frequência', cls: 'danger' },
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+        <div class="kpi-card ${k.cls}">
+          <div class="kpi-label">${k.label}</div>
+          <div class="kpi-value">${k.value}</div>
+          <div class="kpi-sub">${k.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function destroyCharts() {
+      Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
+      charts = {};
+    }
+
+    function updateCharts(data) {
+      destroyCharts();
+      const active = data.filter(d => d.matricula === 'ATIVA');
+      const isSingle = selectedAluno !== 'all' && !selectedAluno.startsWith('__search__:');
+
+      // 1. Status
+      const statusCount = {};
+      active.forEach(d => {
+        const s = d.status || 'OUTRO';
+        statusCount[s] = (statusCount[s] || 0) + 1;
+      });
+      const statusLabels = Object.keys(statusCount);
+      const statusValues = Object.values(statusCount);
+      const statusColors = statusLabels.map(l => COLORS.status[l] || '#9CA3AF');
+
+      charts.status = new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+          labels: statusLabels.map(l => l.replace(/_/g, ' ')),
+          datasets: [{ data: statusValues, backgroundColor: statusColors, borderWidth: 0, hoverOffset: 8 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
+            datalabels: {
+              color: '#fff', font: { weight: 'bold', size: 12 },
+              formatter: (v, ctx) => {
+                const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+                const pct = total ? Math.round(v/total*100) : 0;
+                return pct >= 8 ? pct + '%' : '';
+              }
+            }
+          },
+          cutout: '58%'
+        },
+        plugins: [ChartDataLabels]
+      });
+
+      // 2. Média por disciplina
+      const discMedia = {}, discCount = {};
+      active.filter(d => d.media !== null).forEach(d => {
+        if (!discMedia[d.disciplina]) { discMedia[d.disciplina] = 0; discCount[d.disciplina] = 0; }
+        discMedia[d.disciplina] += d.media;
+        discCount[d.disciplina]++;
+      });
+      const discLabels = Object.keys(discMedia).sort();
+      const discAvgs = discLabels.map(d => +(discMedia[d] / discCount[d]).toFixed(2));
+
+      charts.mediaDisc = new Chart(document.getElementById('chartMediaDisc'), {
+        type: 'bar',
+        data: {
+          labels: discLabels,
+          datasets: [{
+            label: isSingle ? 'Nota' : 'Média',
+            data: discAvgs,
+            backgroundColor: COLORS.primary,
+            borderRadius: 8, borderSkipped: false, maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 10, ticks: { stepSize: 1 }, grid: { color: '#F0F0F0' } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          },
+          plugins: {
+            legend: { display: false },
+            datalabels: { anchor: 'end', align: 'top', color: COLORS.dark, font: { weight: '600', size: 12 }, formatter: v => v.toFixed(1) }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+
+      // 3. Frequência
+      const discFreq = {}, discFreqCount = {};
+      active.filter(d => d.freq !== null).forEach(d => {
+        if (!discFreq[d.disciplina]) { discFreq[d.disciplina] = 0; discFreqCount[d.disciplina] = 0; }
+        discFreq[d.disciplina] += d.freq;
+        discFreqCount[d.disciplina]++;
+      });
+      const freqLabels = Object.keys(discFreq).sort();
+      const freqAvgs = freqLabels.map(d => +(discFreq[d] / discFreqCount[d]).toFixed(1));
+
+      charts.freqDisc = new Chart(document.getElementById('chartFreqDisc'), {
+        type: 'bar',
+        data: {
+          labels: freqLabels,
+          datasets: [{
+            label: 'Frequência %',
+            data: freqAvgs,
+            backgroundColor: COLORS.primaryDark,
+            borderRadius: 8, borderSkipped: false, maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#F0F0F0' } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          },
+          plugins: {
+            legend: { display: false },
+            datalabels: { anchor: 'end', align: 'top', color: COLORS.dark, font: { weight: '600', size: 12 }, formatter: v => v.toFixed(0) + '%' }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+
+      // 4. Turmas (hide-ish when single student, still useful)
+      const turmas = [...new Set(active.map(d => d.turma))].filter(Boolean).sort();
+      const turmaMedia = turmas.map(t => {
+        const items = active.filter(d => d.turma === t && d.media !== null);
+        return items.length ? items.reduce((s,d)=>s+d.media,0)/items.length : 0;
+      });
+      const turmaFreq = turmas.map(t => {
+        const items = active.filter(d => d.turma === t && d.freq !== null);
+        return items.length ? items.reduce((s,d)=>s+d.freq,0)/items.length : 0;
+      });
+
+      charts.turmas = new Chart(document.getElementById('chartTurmas'), {
+        type: 'bar',
+        data: {
+          labels: turmas.length ? turmas : ['—'],
+          datasets: [
+            { label: 'Média de Notas', data: turmaMedia.map(v => +v.toFixed(2)), backgroundColor: COLORS.primary, borderRadius: 6, maxBarThickness: 40 },
+            { label: 'Frequência %', data: turmaFreq.map(v => +v.toFixed(1)), backgroundColor: COLORS.dark, borderRadius: 6, maxBarThickness: 40 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: '#F0F0F0' } },
+            x: { grid: { display: false } }
+          },
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }, datalabels: { display: false } }
+        }
+      });
+
+      // 5. Ranking alunos (only when not single)
+      if (!isSingle) {
+        const studentMap = {};
+        active.filter(d => d.media !== null).forEach(d => {
+          if (!studentMap[d.ra]) studentMap[d.ra] = { nome: d.aluno, total: 0, count: 0 };
+          studentMap[d.ra].total += d.media;
+          studentMap[d.ra].count++;
+        });
+        const students = Object.entries(studentMap)
+          .map(([ra, v]) => ({
+            nome: v.nome.split(' ')[0] + ' ' + (v.nome.split(' ').slice(-1)[0] || ''),
+            media: v.total / v.count
+          }))
+          .sort((a,b) => b.media - a.media);
+
+        charts.alunos = new Chart(document.getElementById('chartAlunos'), {
+          type: 'bar',
+          data: {
+            labels: students.map(s => s.nome),
+            datasets: [{
+              label: 'Média Geral',
+              data: students.map(s => +s.media.toFixed(2)),
+              backgroundColor: students.map(s => s.media >= 8 ? COLORS.primary : s.media >= 6 ? '#F59E0B' : '#EF4444'),
+              borderRadius: 6, borderSkipped: false, maxBarThickness: 28
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+              x: { beginAtZero: true, max: 10, grid: { color: '#F0F0F0' } },
+              y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            },
+            plugins: {
+              legend: { display: false },
+              datalabels: { anchor: 'end', align: 'right', color: COLORS.dark, font: { weight: '600', size: 11 }, formatter: v => v.toFixed(1) }
+            }
+          },
+          plugins: [ChartDataLabels]
+        });
+      }
+    }
+
+    function updateTable(data) {
+      const tbody = document.getElementById('tableBody');
+      const sorted = [...data].sort((a,b) => {
+        if (a.aluno < b.aluno) return -1;
+        if (a.aluno > b.aluno) return 1;
+        return (a.disciplina || '').localeCompare(b.disciplina || '');
+      });
+
+      document.getElementById('tableCount').textContent = sorted.length + ' registros';
+
+      tbody.innerHTML = sorted.map(d => {
+        const mediaClass = d.media === null ? '' : d.media >= 8 ? 'grade-high' : d.media >= 6 ? 'grade-mid' : 'grade-low';
+        const statusClass = 'status-' + (d.status || '').replace(/\s/g, '_');
+        return '<tr>' +
+          '<td><strong>' + d.aluno + '</strong></td>' +
+          '<td>' + d.ra + '</td>' +
+          '<td>' + d.disciplina + '</td>' +
+          '<td>' + d.turma + '</td>' +
+          '<td class="' + mediaClass + '">' + (d.media !== null ? d.media.toFixed(1) : '—') + '</td>' +
+          '<td>' + (d.freq !== null ? d.freq.toFixed(1) + '%' : '—') + '</td>' +
+          '<td>' + (d.faltas !== null ? d.faltas : '—') + '</td>' +
+          '<td><span class="status-badge ' + statusClass + '">' + (d.status || '—').replace(/_/g, ' ') + '</span></td>' +
+          '<td>' + (d.professor || '—') + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
