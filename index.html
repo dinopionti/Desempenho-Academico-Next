@@ -2840,28 +2840,46 @@
       const avgMedia = withGrade.length ? (withGrade.reduce((s,d) => s + d.media, 0) / withGrade.length) : 0;
       const withFreq = active.filter(d => d.freq !== null);
       const avgFreq = withFreq.length ? (withFreq.reduce((s,d) => s + d.freq, 0) / withFreq.length) : 0;
-      const aprovados = active.filter(d => d.status === 'APROVADO').length;
-      const emExame = active.filter(d => d.status === 'EM_EXAME').length;
-      const reprovados = active.filter(d => d.status && d.status.startsWith('REPROVADO')).length;
-      const uniqueStudents = new Set(active.map(d => d.ra)).size;
-      const taxaAprov = active.length ? ((aprovados / active.length) * 100) : 0;
+      // Contagens por disciplina (usadas na visão de um aluno)
+      const aprovadosDisc = active.filter(d => d.status === 'APROVADO').length;
+      const emExameDisc = active.filter(d => d.status === 'EM_EXAME').length;
+      const reprovadosDisc = active.filter(d => d.status && d.status.startsWith('REPROVADO')).length;
+
+      // Contagens por aluno (visão geral / turma)
+      const byRa = {};
+      active.forEach(d => {
+        if (!byRa[d.ra]) byRa[d.ra] = [];
+        byRa[d.ra].push(d.status || '');
+      });
+      const uniqueStudents = Object.keys(byRa).length;
+      let aprovadosAluno = 0, emExameAluno = 0, reprovadosAluno = 0;
+      Object.values(byRa).forEach(statuses => {
+        const hasRepro = statuses.some(s => s.startsWith('REPROVADO'));
+        const hasExame = statuses.some(s => s === 'EM_EXAME');
+        const allAprov = statuses.length > 0 && statuses.every(s => s === 'APROVADO');
+        if (allAprov) aprovadosAluno++;
+        else if (hasRepro) reprovadosAluno++;
+        else if (hasExame) emExameAluno++;
+      });
+      const taxaAprovAluno = uniqueStudents ? ((aprovadosAluno / uniqueStudents) * 100) : 0;
+      const taxaAprovDisc = active.length ? ((aprovadosDisc / active.length) * 100) : 0;
 
       const isSingle = selectedAluno !== 'all' && !selectedAluno.startsWith('__search__:');
 
       const kpis = isSingle ? [
-        { label: 'Disciplinas', value: active.length, sub: 'matrículas ativas', cls: '' },
+        { label: 'Disciplinas', value: active.length, sub: '', cls: '' },
         { label: 'Média Geral', value: avgMedia.toFixed(1), sub: 'do aluno', cls: '' },
         { label: 'Frequência Média', value: avgFreq.toFixed(1) + '%', sub: 'presença', cls: 'info' },
-        { label: 'Aprovadas', value: aprovados, sub: `${taxaAprov.toFixed(0)}% de aprovação`, cls: 'success' },
-        { label: 'Em Exame', value: emExame, sub: 'aguardando recuperação', cls: 'warning' },
-        { label: 'Reprovadas', value: reprovados, sub: 'nota ou frequência', cls: 'danger' },
+        { label: 'Aprovadas', value: aprovadosDisc, sub: `${taxaAprovDisc.toFixed(0)}% de aprovação`, cls: 'success' },
+        { label: 'Em Exame', value: emExameDisc, sub: 'aguardando recuperação', cls: 'warning' },
+        { label: 'Reprovadas', value: reprovadosDisc, sub: 'nota ou frequência', cls: 'danger' },
       ] : [
-        { label: 'Alunos Ativos', value: uniqueStudents, sub: `${active.length} matrículas ativas`, cls: '' },
+        { label: 'Alunos Ativos', value: uniqueStudents, sub: '', cls: '' },
         { label: 'Média Geral', value: avgMedia.toFixed(1), sub: 'entre matrículas ativas', cls: '' },
         { label: 'Frequência Média', value: avgFreq.toFixed(1) + '%', sub: 'presença nas disciplinas', cls: 'info' },
-        { label: 'Aprovados', value: aprovados, sub: `${taxaAprov.toFixed(0)}% de taxa de aprovação`, cls: 'success' },
-        { label: 'Em Exame', value: emExame, sub: 'aguardando recuperação', cls: 'warning' },
-        { label: 'Reprovados', value: reprovados, sub: 'nota ou frequência', cls: 'danger' },
+        { label: 'Aprovados', value: aprovadosAluno, sub: `${taxaAprovAluno.toFixed(0)}% de taxa de aprovação`, cls: 'success' },
+        { label: 'Em Exame', value: emExameAluno, sub: 'aguardando recuperação', cls: 'warning' },
+        { label: 'Reprovados', value: reprovadosAluno, sub: 'nota ou frequência', cls: 'danger' },
       ];
 
       document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
